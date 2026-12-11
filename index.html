@@ -7,144 +7,146 @@
 <title>RAJU MUSIC BOT</title>
 <style>
 *{box-sizing:border-box}
-body{margin:0;background:#101018;color:white;font-family:Arial,sans-serif;padding:20px}
-.container{max-width:600px;margin:auto}
-header{display:flex;justify-content:space-between;align-items:center;margin:15px 0 25px}
-h1{font-size:23px;color:#c4a7ff;margin:0}
-small{color:#aaa}
-.card{background:#20202b;padding:20px;border-radius:18px;margin-bottom:17px}
-.cover{height:210px;border-radius:14px;background:linear-gradient(135deg,#482c76,#17172d,#a14b83);display:grid;place-items:center;font-size:65px}
-.center{text-align:center}
-h2{font-size:21px;margin-bottom:5px}
-.controls{display:flex;justify-content:center;gap:25px;margin:20px}
-button{border:0;border-radius:12px;padding:12px 16px;background:#8b5cf6;color:white;font-size:15px;cursor:pointer}
-button.secondary{background:#353543}
-input{width:100%;padding:14px;background:#15151f;border:1px solid #444;color:white;border-radius:12px;margin:10px 0}
-.song{display:flex;justify-content:space-between;align-items:center;padding:12px 0;border-bottom:1px solid #383844;gap:10px}
-.song button{padding:9px}
-.list{margin-top:10px}
-#status{color:#a78bfa;font-size:13px}
-footer{text-align:center;color:#777;margin:30px 0}
+body{margin:0;background:#0b1020;color:#fff;font-family:Arial,sans-serif}
+header{padding:22px;background:#151e35;text-align:center}
+header h1{margin:0;color:#65e6c1}
+header p{color:#aab5ca}
+main{max-width:850px;margin:auto;padding:16px}
+.card{background:#151e35;padding:18px;border-radius:14px;margin:14px 0}
+h2{font-size:18px;margin-top:0}
+input,button{padding:13px;border:0;border-radius:8px;font-size:15px}
+input{background:#0b1020;color:white;width:100%;margin:5px 0 10px}
+button{background:#65e6c1;color:#07131a;font-weight:bold;cursor:pointer}
+button.secondary{background:#34435e;color:white}
+button.danger{background:#d85b68;color:white}
+.chat{height:260px;overflow-y:auto;background:#0b1020;padding:12px;border-radius:9px}
+.msg{padding:10px;margin:7px 0;background:#202d47;border-radius:8px;overflow-wrap:anywhere}
+.msg small{display:block;color:#9eacc5;margin-top:5px}
+.row{display:flex;gap:8px}
+.row input{flex:1;min-width:0}
+.request{padding:12px;background:#202d47;border-radius:8px;margin:8px 0}
+.muted{color:#9eacc5;font-size:13px}
 </style>
 </head>
 <body>
-<div class="container">
 <header>
-<div>
 <h1>🎵 RAJU MUSIC BOT</h1>
-<small>Your personal music dashboard</small>
-</div>
-<span>💜</span>
+<p>Your music room control centre</p>
 </header>
+<main>
+<section class="card">
+<h2>🟢 Bot Dashboard</h2>
+<p id="status">Dashboard is running</p>
+<p class="muted">Clubhouse connection: Not connected</p>
+</section>
 
-<div class="card center">
-<div class="cover">🎧</div>
-<p id="status">READY TO PLAY</p>
-<h2 id="current">No song selected</h2>
-<small id="artist">Choose a song to begin</small>
-<div class="controls">
-<button class="secondary" onclick="previous()">⏮</button>
-<button onclick="toggle()" id="play">▶</button>
-<button class="secondary" onclick="next()">⏭</button>
+<section class="card">
+<h2>💬 Chat Panel</h2>
+<div class="chat" id="chat"></div>
+<div class="row">
+<input id="message" placeholder="Type a message...">
+<button onclick="sendMessage()">Send</button>
 </div>
-<small>Player interface preview — not a live Clubhouse stream</small>
-</div>
+</section>
 
-<div class="card">
-<h2>🔎 Find Music</h2>
-<input id="search" placeholder="Search song or artist...">
-<button onclick="searchMusic()">Search JioSaavn</button>
-<button class="secondary" onclick="spotifySearch()">Spotify</button>
-<p><small>Search opens the music service. Add authorised audio files to play locally.</small></p>
-</div>
+<section class="card">
+<h2>👋 Test Welcome Message</h2>
+<input id="username" placeholder="Enter participant username">
+<button onclick="welcomeUser()">Send welcome</button>
+<p class="muted">This tests the dashboard message. It does not detect actual Clubhouse joins yet.</p>
+</section>
 
-<div class="card">
-<h2>📂 My Playlist</h2>
-<input id="songName" placeholder="Song name">
-<input id="artistName" placeholder="Artist name">
-<button onclick="addSong()">＋ Add Song</button>
-<div class="list" id="playlist"></div>
-</div>
+<section class="card">
+<h2>🎶 Song Requests</h2>
+<input id="song" placeholder="Song name">
+<input id="requester" placeholder="Requested by">
+<button onclick="addRequest()">Submit request</button>
+<div id="requests"></div>
+</section>
 
-<div class="card">
-<h2>🎛️ Audio Player</h2>
-<input type="file" id="audioFile" accept="audio/*">
-<audio id="audio" controls style="width:100%;margin-top:15px"></audio>
-<small>Local audio plays on this device only.</small>
-</div>
-
-<footer>RAJU MUSIC BOT • Made with 💜</footer>
-</div>
+<section class="card">
+<h2>🔗 Music Search</h2>
+<input id="search" placeholder="Search song on JioSaavn">
+<button onclick="searchSong()">Open JioSaavn Search</button>
+</section>
+</main>
 
 <script>
-let songs=JSON.parse(localStorage.getItem('rajuSongs')||'[]');
-let current=-1;
-let playing=false;
+const chat=document.getElementById("chat");
+const requests=document.getElementById("requests");
 
-function save(){
- localStorage.setItem('rajuSongs',JSON.stringify(songs));
- render();
+function addMessage(message){
+ const item=document.createElement("div");
+ item.className="msg";
+ item.textContent=message;
+ const time=document.createElement("small");
+ time.textContent=new Date().toLocaleTimeString();
+ item.appendChild(time);
+ chat.appendChild(item);
+ chat.scrollTop=chat.scrollHeight;
 }
-function render(){
- document.getElementById('playlist').innerHTML='';
- songs.forEach((s,i)=>{
- let div=document.createElement('div');
- div.className='song';
- let name=document.createElement('span');
- name.textContent=s.name+' — '+s.artist;
- let btn=document.createElement('button');
- btn.textContent='▶';
- btn.onclick=()=>selectSong(i);
- div.append(name,btn);
- document.getElementById('playlist').append(div);
- });
+
+function sendMessage(){
+ const box=document.getElementById("message");
+ const message=box.value.trim();
+ if(!message)return;
+ addMessage("🎧 RAJU MUSIC BOT: "+message);
+ box.value="";
 }
-function addSong(){
- let n=document.getElementById('songName').value.trim();
- let a=document.getElementById('artistName').value.trim();
- if(!n){alert('Enter a song name');return}
- songs.push({name:n,artist:a||'Unknown artist'});
- document.getElementById('songName').value='';
- document.getElementById('artistName').value='';
- save();
+
+function welcomeUser(){
+ const name=document.getElementById("username").value.trim();
+ if(!name)return alert("Enter a username");
+ addMessage("👋 Welcome "+name+"! Enjoy the music 🎶");
+ document.getElementById("username").value="";
 }
-function selectSong(i){
- current=i;
- document.getElementById('current').textContent=songs[i].name;
- document.getElementById('artist').textContent=songs[i].artist;
- document.getElementById('status').textContent='SELECTED';
+
+function addRequest(){
+ const song=document.getElementById("song").value.trim();
+ const name=document.getElementById("requester").value.trim()||"Guest";
+ if(!song)return alert("Enter a song name");
+
+ const item=document.createElement("div");
+ item.className="request";
+
+ const title=document.createElement("strong");
+ title.textContent="🎵 "+song+" — "+name;
+ item.appendChild(title);
+
+ const approve=document.createElement("button");
+ approve.textContent="Approve";
+ approve.onclick=()=>{
+  addMessage("✅ "+song+" by "+name+" was approved!");
+  item.remove();
+ };
+
+ const reject=document.createElement("button");
+ reject.textContent="Reject";
+ reject.className="danger";
+ reject.style.marginLeft="8px";
+ reject.onclick=()=>{
+  addMessage("❌ "+song+" by "+name+" was rejected.");
+  item.remove();
+ };
+
+ item.appendChild(document.createElement("br"));
+ item.appendChild(approve);
+ item.appendChild(reject);
+ requests.appendChild(item);
+
+ addMessage("🎶 New song request from "+name+": "+song);
+ document.getElementById("song").value="";
+ document.getElementById("requester").value="";
 }
-function toggle(){
- let audio=document.getElementById('audio');
- if(!audio.src){alert('Select an audio file first');return}
- if(audio.paused){audio.play();playing=true}
- else{audio.pause();playing=false}
- document.getElementById('play').textContent=playing?'Ⅱ':'▶';
+
+function searchSong(){
+ const song=document.getElementById("search").value.trim();
+ if(!song)return alert("Enter a song name");
+ window.open("https://www.jiosaavn.com/search/"+encodeURIComponent(song),"_blank");
 }
-function next(){
- if(songs.length)selectSong((current+1)%songs.length);
-}
-function previous(){
- if(songs.length)selectSong(current<=0?songs.length-1:current-1);
-}
-function searchMusic(){
- let q=document.getElementById('search').value.trim();
- if(q)window.open('https://www.jiosaavn.com/search/'+encodeURIComponent(q),'_blank');
-}
-function spotifySearch(){
- let q=document.getElementById('search').value.trim();
- if(q)window.open('https://open.spotify.com/search/'+encodeURIComponent(q),'_blank');
-}
-document.getElementById('audioFile').onchange=function(){
- let file=this.files[0];
- if(file){
- let audio=document.getElementById('audio');
- audio.src=URL.createObjectURL(file);
- document.getElementById('status').textContent='LOCAL AUDIO READY';
- }
-};
-render();
+
+addMessage("🤖 RAJU MUSIC BOT dashboard is ready!");
+addMessage("👋 Welcome! Chat and song requests are active.");
 </script>
 </body>
-  </html>
-  
+</html>
