@@ -1,1 +1,150 @@
 
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RAJU MUSIC BOT</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#101018;color:white;font-family:Arial,sans-serif;padding:20px}
+.container{max-width:600px;margin:auto}
+header{display:flex;justify-content:space-between;align-items:center;margin:15px 0 25px}
+h1{font-size:23px;color:#c4a7ff;margin:0}
+small{color:#aaa}
+.card{background:#20202b;padding:20px;border-radius:18px;margin-bottom:17px}
+.cover{height:210px;border-radius:14px;background:linear-gradient(135deg,#482c76,#17172d,#a14b83);display:grid;place-items:center;font-size:65px}
+.center{text-align:center}
+h2{font-size:21px;margin-bottom:5px}
+.controls{display:flex;justify-content:center;gap:25px;margin:20px}
+button{border:0;border-radius:12px;padding:12px 16px;background:#8b5cf6;color:white;font-size:15px;cursor:pointer}
+button.secondary{background:#353543}
+input{width:100%;padding:14px;background:#15151f;border:1px solid #444;color:white;border-radius:12px;margin:10px 0}
+.song{display:flex;justify-content:space-between;align-items:center;padding:12px 0;border-bottom:1px solid #383844;gap:10px}
+.song button{padding:9px}
+.list{margin-top:10px}
+#status{color:#a78bfa;font-size:13px}
+footer{text-align:center;color:#777;margin:30px 0}
+</style>
+</head>
+<body>
+<div class="container">
+<header>
+<div>
+<h1>🎵 RAJU MUSIC BOT</h1>
+<small>Your personal music dashboard</small>
+</div>
+<span>💜</span>
+</header>
+
+<div class="card center">
+<div class="cover">🎧</div>
+<p id="status">READY TO PLAY</p>
+<h2 id="current">No song selected</h2>
+<small id="artist">Choose a song to begin</small>
+<div class="controls">
+<button class="secondary" onclick="previous()">⏮</button>
+<button onclick="toggle()" id="play">▶</button>
+<button class="secondary" onclick="next()">⏭</button>
+</div>
+<small>Player interface preview — not a live Clubhouse stream</small>
+</div>
+
+<div class="card">
+<h2>🔎 Find Music</h2>
+<input id="search" placeholder="Search song or artist...">
+<button onclick="searchMusic()">Search JioSaavn</button>
+<button class="secondary" onclick="spotifySearch()">Spotify</button>
+<p><small>Search opens the music service. Add authorised audio files to play locally.</small></p>
+</div>
+
+<div class="card">
+<h2>📂 My Playlist</h2>
+<input id="songName" placeholder="Song name">
+<input id="artistName" placeholder="Artist name">
+<button onclick="addSong()">＋ Add Song</button>
+<div class="list" id="playlist"></div>
+</div>
+
+<div class="card">
+<h2>🎛️ Audio Player</h2>
+<input type="file" id="audioFile" accept="audio/*">
+<audio id="audio" controls style="width:100%;margin-top:15px"></audio>
+<small>Local audio plays on this device only.</small>
+</div>
+
+<footer>RAJU MUSIC BOT • Made with 💜</footer>
+</div>
+
+<script>
+let songs=JSON.parse(localStorage.getItem('rajuSongs')||'[]');
+let current=-1;
+let playing=false;
+
+function save(){
+ localStorage.setItem('rajuSongs',JSON.stringify(songs));
+ render();
+}
+function render(){
+ document.getElementById('playlist').innerHTML='';
+ songs.forEach((s,i)=>{
+ let div=document.createElement('div');
+ div.className='song';
+ let name=document.createElement('span');
+ name.textContent=s.name+' — '+s.artist;
+ let btn=document.createElement('button');
+ btn.textContent='▶';
+ btn.onclick=()=>selectSong(i);
+ div.append(name,btn);
+ document.getElementById('playlist').append(div);
+ });
+}
+function addSong(){
+ let n=document.getElementById('songName').value.trim();
+ let a=document.getElementById('artistName').value.trim();
+ if(!n){alert('Enter a song name');return}
+ songs.push({name:n,artist:a||'Unknown artist'});
+ document.getElementById('songName').value='';
+ document.getElementById('artistName').value='';
+ save();
+}
+function selectSong(i){
+ current=i;
+ document.getElementById('current').textContent=songs[i].name;
+ document.getElementById('artist').textContent=songs[i].artist;
+ document.getElementById('status').textContent='SELECTED';
+}
+function toggle(){
+ let audio=document.getElementById('audio');
+ if(!audio.src){alert('Select an audio file first');return}
+ if(audio.paused){audio.play();playing=true}
+ else{audio.pause();playing=false}
+ document.getElementById('play').textContent=playing?'Ⅱ':'▶';
+}
+function next(){
+ if(songs.length)selectSong((current+1)%songs.length);
+}
+function previous(){
+ if(songs.length)selectSong(current<=0?songs.length-1:current-1);
+}
+function searchMusic(){
+ let q=document.getElementById('search').value.trim();
+ if(q)window.open('https://www.jiosaavn.com/search/'+encodeURIComponent(q),'_blank');
+}
+function spotifySearch(){
+ let q=document.getElementById('search').value.trim();
+ if(q)window.open('https://open.spotify.com/search/'+encodeURIComponent(q),'_blank');
+}
+document.getElementById('audioFile').onchange=function(){
+ let file=this.files[0];
+ if(file){
+ let audio=document.getElementById('audio');
+ audio.src=URL.createObjectURL(file);
+ document.getElementById('status').textContent='LOCAL AUDIO READY';
+ }
+};
+render();
+</script>
+</body>
+  </html>
+  
