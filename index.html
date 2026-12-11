@@ -5,26 +5,22 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>RAJU MUSIC BOT</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
 *{box-sizing:border-box}
-body{margin:0;background:#0b1020;color:#fff;font-family:Arial,sans-serif}
-header{padding:22px;background:#151e35;text-align:center}
-header h1{margin:0;color:#65e6c1}
-header p{color:#aab5ca}
-main{max-width:850px;margin:auto;padding:16px}
+body{margin:0;background:#0b1020;color:white;font-family:Arial}
+header{text-align:center;padding:22px;background:#151e35}
+h1{color:#65e6c1}
+main{max-width:800px;margin:auto;padding:16px}
 .card{background:#151e35;padding:18px;border-radius:14px;margin:14px 0}
-h2{font-size:18px;margin-top:0}
 input,button{padding:13px;border:0;border-radius:8px;font-size:15px}
 input{background:#0b1020;color:white;width:100%;margin:5px 0 10px}
-button{background:#65e6c1;color:#07131a;font-weight:bold;cursor:pointer}
-button.secondary{background:#34435e;color:white}
-button.danger{background:#d85b68;color:white}
-.chat{height:260px;overflow-y:auto;background:#0b1020;padding:12px;border-radius:9px}
-.msg{padding:10px;margin:7px 0;background:#202d47;border-radius:8px;overflow-wrap:anywhere}
-.msg small{display:block;color:#9eacc5;margin-top:5px}
+button{background:#65e6c1;font-weight:bold;cursor:pointer}
+.chat{height:280px;overflow-y:auto;background:#0b1020;padding:12px;border-radius:9px}
+.msg{background:#202d47;padding:10px;margin:7px 0;border-radius:8px;overflow-wrap:anywhere}
+small{display:block;color:#9eacc5;margin-top:5px}
 .row{display:flex;gap:8px}
 .row input{flex:1;min-width:0}
-.request{padding:12px;background:#202d47;border-radius:8px;margin:8px 0}
 .muted{color:#9eacc5;font-size:13px}
 </style>
 </head>
@@ -35,13 +31,12 @@ button.danger{background:#d85b68;color:white}
 </header>
 <main>
 <section class="card">
-<h2>🟢 Bot Dashboard</h2>
-<p id="status">Dashboard is running</p>
-<p class="muted">Clubhouse connection: Not connected</p>
+<h2>🟢 Connection Status</h2>
+<p id="status">Connecting to Supabase...</p>
 </section>
 
 <section class="card">
-<h2>💬 Chat Panel</h2>
+<h2>💬 Shared Chat Panel</h2>
 <div class="chat" id="chat"></div>
 <div class="row">
 <input id="message" placeholder="Type a message...">
@@ -50,103 +45,101 @@ button.danger{background:#d85b68;color:white}
 </section>
 
 <section class="card">
-<h2>👋 Test Welcome Message</h2>
-<input id="username" placeholder="Enter participant username">
-<button onclick="welcomeUser()">Send welcome</button>
-<p class="muted">This tests the dashboard message. It does not detect actual Clubhouse joins yet.</p>
-</section>
-
-<section class="card">
-<h2>🎶 Song Requests</h2>
-<input id="song" placeholder="Song name">
-<input id="requester" placeholder="Requested by">
-<button onclick="addRequest()">Submit request</button>
-<div id="requests"></div>
-</section>
-
-<section class="card">
-<h2>🔗 Music Search</h2>
-<input id="search" placeholder="Search song on JioSaavn">
-<button onclick="searchSong()">Open JioSaavn Search</button>
+<h2>👋 Welcome Message Test</h2>
+<input id="username" placeholder="Participant username">
+<button onclick="welcomeUser()">Send Welcome</button>
 </section>
 </main>
 
 <script>
-const chat=document.getElementById("chat");
-const requests=document.getElementById("requests");
+const SUPABASE_URL = "https://bmyvdivcgurpptynrjpa.supabase.co";
+const SUPABASE_KEY = "sb_publishable_FJogF6ZXsulUH-F254G5Og_rm86vhCv";
 
-function addMessage(message){
- const item=document.createElement("div");
- item.className="msg";
- item.textContent=message;
- const time=document.createElement("small");
- time.textContent=new Date().toLocaleTimeString();
- item.appendChild(time);
- chat.appendChild(item);
- chat.scrollTop=chat.scrollHeight;
+const client = window.supabase.createClient(
+  SUPABASE_URL,
+  SUPABASE_KEY
+);
+
+const chat = document.getElementById("chat");
+const statusBox = document.getElementById("status");
+
+function showMessage(row) {
+  const item = document.createElement("div");
+  item.className = "msg";
+
+  const content = document.createElement("div");
+  content.textContent = row.username + ": " + row.message;
+  item.appendChild(content);
+
+  const time = document.createElement("small");
+  time.textContent = new Date(row.created_at).toLocaleString();
+  item.appendChild(time);
+
+  chat.appendChild(item);
+  chat.scrollTop = chat.scrollHeight;
 }
 
-function sendMessage(){
- const box=document.getElementById("message");
- const message=box.value.trim();
- if(!message)return;
- addMessage("🎧 RAJU MUSIC BOT: "+message);
- box.value="";
+async function loadMessages() {
+  const {data, error} = await client
+    .from("chat_messages")
+    .select("*")
+    .order("created_at", {ascending:true})
+    .limit(100);
+
+  if(error) {
+    statusBox.textContent = "Database error: " + error.message;
+    return;
+  }
+
+  chat.innerHTML = "";
+  data.forEach(showMessage);
+  statusBox.textContent = "✅ Supabase connected";
 }
 
-function welcomeUser(){
- const name=document.getElementById("username").value.trim();
- if(!name)return alert("Enter a username");
- addMessage("👋 Welcome "+name+"! Enjoy the music 🎶");
- document.getElementById("username").value="";
+async function sendMessage() {
+  const box = document.getElementById("message");
+  const message = box.value.trim();
+  if(!message) return;
+
+  const {error} = await client
+    .from("chat_messages")
+    .insert({
+      username:"RAJU MUSIC BOT",
+      message:message
+    });
+
+  if(error) {
+    alert("Message failed: " + error.message);
+    return;
+  }
+
+  box.value = "";
+  await loadMessages();
 }
 
-function addRequest(){
- const song=document.getElementById("song").value.trim();
- const name=document.getElementById("requester").value.trim()||"Guest";
- if(!song)return alert("Enter a song name");
+async function welcomeUser() {
+  const box = document.getElementById("username");
+  const name = box.value.trim();
+  if(!name) return alert("Enter a username");
 
- const item=document.createElement("div");
- item.className="request";
+  const {error} = await client
+    .from("chat_messages")
+    .insert({
+      username:"RAJU MUSIC BOT",
+      message:"👋 Welcome " + name + "! Enjoy the music 🎶"
+    });
 
- const title=document.createElement("strong");
- title.textContent="🎵 "+song+" — "+name;
- item.appendChild(title);
+  if(error) {
+    alert("Welcome message failed: " + error.message);
+    return;
+  }
 
- const approve=document.createElement("button");
- approve.textContent="Approve";
- approve.onclick=()=>{
-  addMessage("✅ "+song+" by "+name+" was approved!");
-  item.remove();
- };
-
- const reject=document.createElement("button");
- reject.textContent="Reject";
- reject.className="danger";
- reject.style.marginLeft="8px";
- reject.onclick=()=>{
-  addMessage("❌ "+song+" by "+name+" was rejected.");
-  item.remove();
- };
-
- item.appendChild(document.createElement("br"));
- item.appendChild(approve);
- item.appendChild(reject);
- requests.appendChild(item);
-
- addMessage("🎶 New song request from "+name+": "+song);
- document.getElementById("song").value="";
- document.getElementById("requester").value="";
+  box.value = "";
+  await loadMessages();
 }
 
-function searchSong(){
- const song=document.getElementById("search").value.trim();
- if(!song)return alert("Enter a song name");
- window.open("https://www.jiosaavn.com/search/"+encodeURIComponent(song),"_blank");
-}
-
-addMessage("🤖 RAJU MUSIC BOT dashboard is ready!");
-addMessage("👋 Welcome! Chat and song requests are active.");
+loadMessages();
+setInterval(loadMessages, 5000);
 </script>
 </body>
 </html>
